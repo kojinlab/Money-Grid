@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Currency Dashboard</title>
+    <style>
+        :root {
+            --bg-start: #f6f7fb;
+            --bg-end: #eef1f6;
+            --surface: rgba(255, 255, 255, 0.92);
+            --surface-strong: #ffffff;
+            --line: rgba(15, 23, 42, 0.08);
+            --text: #111827;
+            --muted: #6b7280;
+            --accent: #0a84ff;
+            --accent-soft: rgba(10, 132, 255, 0.12);
+            --shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        /* 全画面固定設定 */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            background: radial-gradient(120% 140% at 20% 10%, #ffffff 0%, var(--bg-start) 45%, var(--bg-end) 100%);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* メインレイアウト */
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+            gap: 6px;
+            background: transparent;
+            padding: 10px 12px 12px;
+            box-sizing: border-box;
+        }
+
+        /* タイトル */
+        .title-bar {
+            flex: 0 0 auto;
+            padding: 8px 14px;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #ffffff 0%, #f4f6fb 100%);
+            color: var(--text);
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--line);
+        }
+
+        /* JPYカード */
+        .jpy-card {
+            flex: 0 0 auto;
+            height: 72px;
+        }
+
+        /* 下段のカラムラッパー */
+        .bottom-row {
+            display: flex;
+            flex-direction: row;
+            flex: 0 1 auto;
+            gap: 8px;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 追加通貨セクション */
+        .additional-row {
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 0;
+            box-sizing: border-box;
+            background: transparent;
+            height: auto;
+        }
+
+        /* 追加通貨カラム */
+        .additional-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 左右のカラム */
+        .column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: hidden;
+            overflow-x: hidden;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* カラムヘッダー */
+        .column-header {
+            flex: 0 0 auto;
+            padding: 6px 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text);
+            text-align: center;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .column-header.fiat { background: linear-gradient(135deg, rgba(10, 132, 255, 0.14), rgba(10, 132, 255, 0.04)); }
+        .column-header.crypto { background: linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(10, 132, 255, 0.03)); }
+
+        /* カード共通スタイル */
+        .card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8px 12px;
+            box-sizing: border-box;
+            background-color: var(--surface-strong);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            flex: 0 0 auto;
+            min-height: 56px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .card.fiat {
+            background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
+            color: var(--text);
+            border-left: 3px solid var(--accent);
+        }
+
+        .card.crypto {
+            background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
+            color: var(--text);
+            border-left: 3px solid var(--accent);
+        }
+        
+        .card.active {
+            background-color: var(--accent-soft) !important;
+            box-shadow: 0 10px 20px rgba(10, 132, 255, 0.18);
+            z-index: 10;
+        }
+
+        .card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 26px rgba(15, 23, 42, 0.12);
+            border-color: rgba(10, 132, 255, 0.2);
+        }
+
+        /* 通貨ラベル */
+        .label-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 2px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        
+        .flag { 
+            font-size: 1.05rem;
+            width: 1.25em;
+            height: 1.25em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 50%;
+            background-color: #f0f0f0;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+        }
+        
+        .flag img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* アイコンを枠いっぱいに */
+        }
+        
+        .code { font-family: "SF Mono", "Menlo", monospace; font-size: 0.8rem; color: var(--text); }
+
+        /* 入力エリア */
+        .input-display {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            outline: none;
+            text-align: right;
+            font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .input-display::placeholder { color: rgba(31, 36, 48, 0.25); }
+
+        .card.jpy-card .input-display {
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+
+        /* モバイル対応 */
+        @media (max-width: 768px) {
+            .grid-container { padding: 8px 10px; gap: 6px; }
+            .title-bar { font-size: 1.2rem; padding: 8px 10px; }
+            .jpy-card { height: 64px; }
+            .bottom-row { gap: 6px; }
+            .card { padding: 8px 10px; min-height: 54px; border-radius: 12px; }
+            .label-row { font-size: 0.74rem; }
+            .input-display { font-size: 1rem; }
+            .card.jpy-card .input-display { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="grid-container" id="app"></div>
+
+<script>
+    // --- データ定義 ---
+    
+    // 法定通貨 (7種)
+    const fiats = [
+        { code: 'JPY', name: '日本円', flag: '🇯🇵' },
+        { code: 'USD', name: '米ドル', flag: '🇺🇸' },
+        { code: 'KRW', name: '韓国ウォン', flag: '🇰🇷' },
+        { code: 'EUR', name: 'ユーロ', flag: '🇪🇺' },
+        { code: 'TWD', name: '台湾ドル', flag: '🇹🇼' },
+        { code: 'CNY', name: '中国元', flag: '🇨🇳' },
+        { code: 'THB', name: 'タイバーツ', flag: '🇹🇭' }
+    ];
+
+    // 仮想通貨 (修正版URL)
+    const cryptos = [
+        { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', icon: 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png' },
+        { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', icon: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png' },
+        { id: 'solana', symbol: 'SOL', name: 'Solana', icon: 'https://assets.coingecko.com/coins/images/4128/large/solana.png' },
+        { id: 'binancecoin', symbol: 'BNB', name: 'BNB', icon: 'https://assets.coingecko.com/coins/images/825/large/binance-coin-logo.png' }, // URL修正
+        { id: 'ripple', symbol: 'XRP', name: 'Ripple', icon: 'https://assets.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png' },
+        { id: 'worldcoin', symbol: 'WLD', name: 'Worldcoin', icon: 'https://assets.coingecko.com/coins/images/31804/large/worldcoin.png' }
+    ];
+
+    // 追加通貨 (修正版URL)
+    const additionalCryptos = [
+        { id: 'tria', symbol: 'TRIA', name: 'Tria', icon: 'https://assets.coingecko.com/coins/images/31928/large/tria_symbol.png' },
+        { id: 'hyperliquid', symbol: 'HYPE', name: 'Hyperliquid', icon: 'https://assets.coingecko.com/coins/images/31995/large/hyperliquid_200x200.png' },
+        { id: 'stepn', symbol: 'GMT', name: 'GMT', icon: 'https://assets.coingecko.com/coins/images/23597/large/icon.png' }, // URL修正
+        { id: 'green-satoshi-token', symbol: 'GST', name: 'GST', icon: 'https://assets.coingecko.com/coins/images/20938/large/gst.png' }
+    ];
+
+    // リスト化
+    const fiatList = fiats.map(c => ({ ...c, type: 'fiat', id: c.code }));
+    const cryptoList = cryptos.map(c => ({ ...c, type: 'crypto', code: c.symbol, id: c.id }));
+    const additionalList = additionalCryptos.map(c => ({ ...c, type: 'crypto', code: c.symbol, id: c.id }));
+    const jpyCard = fiatList[0]; 
+    const otherFiats = fiatList.slice(1); 
+
+    let ratesInJPY = {};
+
+    // --- 初期化 & 描画 ---
+
+    async function init() {
+        renderGrid();
+        await fetchRates();
+        await fetchIcons();
+        renderGrid();
+        updateValues(1, 'JPY');
+    }
+
+    function renderGrid() {
+        const container = document.getElementById('app');
+        container.innerHTML = '';
+
+        // タイトルバー
+        const titleBar = document.createElement('div');
+        titleBar.className = 'title-bar';
+        titleBar.textContent = 'Money Grid';
+        container.appendChild(titleBar);
+
+        // 上部：JPYカード
+        const jpyCardEl = createCard(jpyCard);
+        jpyCardEl.classList.add('jpy-card');
+        container.appendChild(jpyCardEl);
+
+        // 下段：2列ラッパー
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'bottom-row';
+
+        // 左列：法定通貨
+        const leftCol = document.createElement('div');
+        leftCol.className = 'column';
+        const leftHeader = document.createElement('div');
+        leftHeader.className = 'column-header fiat';
+        leftHeader.textContent = '法定通貨';
+        leftCol.appendChild(leftHeader);
+        otherFiats.forEach(c => leftCol.appendChild(createCard(c)));
+
+        // 右列：仮想通貨
+        const rightCol = document.createElement('div');
+        rightCol.className = 'column';
+        const rightHeader = document.createElement('div');
+        rightHeader.className = 'column-header crypto';
+        rightHeader.textContent = '仮想通貨';
+        rightCol.appendChild(rightHeader);
+        cryptoList.forEach(c => rightCol.appendChild(createCard(c)));
+
+        bottomRow.appendChild(leftCol);
+        bottomRow.appendChild(rightCol);
+        container.appendChild(bottomRow);
+
+        // 下段：追加通貨（2列等分）
+        const additionalRow = document.createElement('div');
+        additionalRow.className = 'additional-row';
+        const additionalHeader = document.createElement('div');
+        additionalHeader.className = 'column-header';
+        additionalHeader.style.background = 'linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(10, 132, 255, 0.03))';
+        additionalHeader.textContent = '追加通貨';
+        additionalRow.appendChild(additionalHeader);
+
+        const additionalContainer = document.createElement('div');
+        additionalContainer.style.display = 'flex';
+        additionalContainer.style.flexDirection = 'row';
+        additionalContainer.style.gap = '2px';
+        additionalContainer.style.flex = '1';
+        additionalContainer.style.width = '100%';
+        additionalContainer.style.padding = '2px';
+        additionalContainer.style.boxSizing = 'border-box';
+
+        const additionalLeftCol = document.createElement('div');
+        additionalLeftCol.className = 'additional-column';
+        const additionalRightCol = document.createElement('div');
+        additionalRightCol.className = 'additional-column';
+
+        additionalCryptos.slice(0, 2).forEach(c => {
+            const cryptoObj = { ...c, type: 'crypto', code: c.symbol };
+            additionalLeftCol.appendChild(createCard(cryptoObj));
+        });
+
+        additionalCryptos.slice(2, 4).forEach(c => {
+            const cryptoObj = { ...c, type: 'crypto', code: c.symbol };
+            additionalRightCol.appendChild(createCard(cryptoObj));
+        });
+
+        additionalContainer.appendChild(additionalLeftCol);
+        additionalContainer.appendChild(additionalRightCol);
+        additionalRow.appendChild(additionalContainer);
+
+        container.appendChild(additionalRow);
+    }
+
+    // カード作成ヘルパー
+    function createCard(c) {
+        const card = document.createElement('div');
+        card.className = `card ${c.type}`;
+        if (c.code === 'JPY') card.classList.add('jpy-card');
+        
+        const elementId = `input-${c.id}`;
+        
+        // アイコン表示のHTML (エラー時フォールバック付き)
+        let iconHTML;
+        if (c.icon) {
+            // onerrorイベントを追加して、画像読み込み失敗時に代替文字を表示
+            iconHTML = `<img src="${c.icon}" alt="${c.code}" onerror="this.parentElement.innerHTML='🪙'" />`;
+        } else {
+            iconHTML = c.flag || '🪙';
+        }
+
+        card.innerHTML = `
+            <div class="label-row">
+                <span class="flag">${iconHTML}</span>
+                <span class="code">${c.code}</span>
+                <span style="font-weight:normal; font-size:0.75rem; opacity:0.7;">${c.name}</span>
+            </div>
+            <input type="text" id="${elementId}" class="input-display" placeholder="0" inputmode="decimal">
+        `;
+
+        const input = card.querySelector('input');
+        
+        input.addEventListener('focus', (e) => {
+            card.classList.add('active');
+            const val = e.target.value.replace(/,/g, '');
+            e.target.value = val; 
+            e.target.select();
+        });
+
+        input.addEventListener('input', (e) => {
+            let val = e.target.value;
+            val = val.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+            val = val.replace(/[．]/g, '.');
+            e.target.value = val;
+
+            const rawVal = val.replace(/,/g, '');
+            const num = parseFloat(rawVal);
+            if (!isNaN(num)) {
+                updateValues(num, c.id);
+            } else {
+                if (rawVal === '') updateValues(0, c.id);
+            }
+        });
+
+        input.addEventListener('blur', (e) => {
+            card.classList.remove('active');
+            const rawVal = e.target.value.replace(/,/g, '');
+            if (rawVal && !isNaN(rawVal)) {
+                e.target.value = Number(rawVal).toLocaleString();
+            }
+        });
+
+        return card;
+    }
+
+    // --- レート取得 ---
+    async function fetchRates() {
+        try {
+            const res1 = await fetch('https://api.exchangerate-api.com/v4/latest/JPY');
+            const data1 = await res1.json();
+            fiats.forEach(c => {
+                ratesInJPY[c.code] = 1 / data1.rates[c.code];
+            });
+            ratesInJPY['JPY'] = 1;
+
+            const ids = [...cryptos, ...additionalCryptos].map(c => c.id).join(',');
+            const res2 = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=jpy`);
+            const data2 = await res2.json();
+            
+            [...cryptos, ...additionalCryptos].forEach(c => {
+                if (data2[c.id] && data2[c.id].jpy) {
+                    ratesInJPY[c.id] = data2[c.id].jpy;
+                }
+            });
+            
+        } catch (e) {
+            console.error(e);
+            alert("レート取得エラー: 一部レートが更新できませんでした");
+        }
+    }
+
+    // --- 公式アイコン取得 ---
+    async function fetchIcons() {
+        try {
+            const ids = [...cryptos, ...additionalCryptos].map(c => c.id).join(',');
+            const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=jpy&ids=${ids}`);
+            const data = await res.json();
+            const iconById = new Map(data.map(item => [item.id, item.image]));
+
+            cryptos.forEach(c => {
+                const icon = iconById.get(c.id);
+                if (icon) c.icon = icon;
+            });
+
+            additionalCryptos.forEach(c => {
+                const icon = iconById.get(c.id);
+                if (icon) c.icon = icon;
+            });
+        } catch (e) {
+            console.warn('Icon fetch failed', e);
+        }
+    }
+
+    // --- 計算ロジック ---
+    function updateValues(baseAmount, baseId) {
+        const baseRate = ratesInJPY[baseId];
+        if (!baseRate) return;
+
+        const amountInJPY = baseAmount * baseRate;
+
+        const all = [...fiatList, ...cryptoList, ...additionalList];
+        all.forEach(c => {
+            if (c.id === baseId && document.activeElement.id === `input-${c.id}`) return;
+            const input = document.getElementById(`input-${c.id}`);
+            if (!input) return;
+            const rate = ratesInJPY[c.id];
+            if (rate) {
+                const converted = amountInJPY / rate;
+                input.value = formatCurrency(converted, c);
+            }
+        });
+    }
+
+    function formatCurrency(num, currencyObj) {
+        if (isNaN(num) || num === 0) return "";
+        let val;
+        if (currencyObj.type === 'crypto') {
+            if (num >= 1) {
+                val = parseFloat(num.toFixed(6));
+                return val.toLocaleString();
+            } else if (num > 0) {
+                const str = num.toFixed(12);
+                const trimmed = str.replace(/\.?0+$/, '');
+                return trimmed;
+            } else {
+                return "";
+            }
+        } else {
+            if (currencyObj.code === 'JPY' || currencyObj.code === 'KRW' || currencyObj.code === 'TWD') {
+                val = num >= 1 ? parseFloat(num.toFixed(0)) : parseFloat(num.toFixed(2));
+            } else {
+                val = parseFloat(num.toFixed(2));
+            }
+            return val.toLocaleString();
+        }
+    }
+
+    init();
+</script>
+
+</body>
+</html>
+```
+</attachment>
+
+</attachments>
+<context>
+The current date is 2026年2月8日.
+</context>
+<editorContext>
+The user's current file is /Users/kyohei/Desktop/index.html. The current selection is from line 1 to line 528.
+</editorContext>
+<reminderInstructions>
+
+</reminderInstructions>
+<userRequest>
+これをGithubにプッシュして
+</userRequest>
+
+追加：Money-Gridにしてください
