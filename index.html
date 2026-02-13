@@ -1,546 +1,1372 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Currency Dashboard</title>
+    <title>Money Grid — 通貨 & クリプト ダッシュボード</title>
+    <meta name="description" content="法定通貨と仮想通貨のリアルタイム価格変換ダッシュボード。パッと見で世界の通貨価格がわかる。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <style>
         :root {
-            --bg-start: #f6f7fb;
-            --bg-end: #eef1f6;
-            --surface: rgba(255, 255, 255, 0.92);
-            --surface-strong: #ffffff;
-            --line: rgba(15, 23, 42, 0.08);
-            --text: #111827;
-            --muted: #6b7280;
-            --accent: #0a84ff;
-            --accent-soft: rgba(10, 132, 255, 0.12);
-            --shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+            --bg-primary: #0a0e1a;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(30, 41, 59, 0.8);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --bg-glass-strong: rgba(255, 255, 255, 0.08);
+            --accent-blue: #3b82f6;
+            --accent-blue-soft: rgba(59, 130, 246, 0.15);
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-red: #ef4444;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --text-accent: #60a5fa;
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --border-active: rgba(59, 130, 246, 0.4);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --shadow-glow-blue: 0 0 20px rgba(59, 130, 246, 0.15);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* 全画面固定設定 */
-        html, body {
-            height: 100%;
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-            background: radial-gradient(120% 140% at 20% 10%, #ffffff 0%, var(--bg-start) 45%, var(--bg-end) 100%);
-            color: var(--text);
-            overflow: hidden;
         }
 
-        /* メインレイアウト */
+        html,
+        body {
+            height: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── LAYOUT ── */
         .grid-container {
+            position: relative;
+            z-index: 1;
             display: flex;
             flex-direction: column;
             height: 100vh;
+            height: 100dvh;
             width: 100vw;
-            gap: 6px;
-            background: transparent;
-            padding: 10px 12px 12px;
-            box-sizing: border-box;
+            padding: 8px 10px;
+            gap: 5px;
+            overflow: hidden;
         }
 
-        /* タイトル */
+        /* ── TITLE ── */
         .title-bar {
             flex: 0 0 auto;
-            padding: 8px 14px;
-            border-radius: 14px;
-            background: linear-gradient(145deg, #ffffff 0%, #f4f6fb 100%);
-            color: var(--text);
-            font-size: 1.35rem;
-            font-weight: 700;
-            letter-spacing: 0.01em;
-            text-align: center;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--line);
-        }
-
-        /* JPYカード */
-        .jpy-card {
-            flex: 0 0 auto;
-            height: 72px;
-        }
-
-        /* 下段のカラムラッパー */
-        .bottom-row {
             display: flex;
-            flex-direction: row;
-            flex: 0 1 auto;
+            align-items: center;
+            justify-content: center;
             gap: 8px;
+            padding: 6px 14px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.08));
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .title-bar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+            animation: shimmer 8s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-50%)
+            }
+
+            100% {
+                transform: translateX(50%)
+            }
+        }
+
+        .title-logo {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .title-text {
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #f1f5f9, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .title-badge {
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 2px 5px;
+            border-radius: 5px;
+            background: var(--accent-blue-soft);
+            color: var(--accent-blue);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* ── SEARCH ── */
+        .search-container {
+            flex: 0 0 auto;
+            position: relative;
+            z-index: 100;
+        }
+
+        .search-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-glass-strong);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            transition: all 0.3s var(--ease-out);
+        }
+
+        .search-wrapper:focus-within {
+            border-color: var(--border-active);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: var(--shadow-glow-blue);
+        }
+
+        .search-icon {
+            flex-shrink: 0;
+            width: 16px;
+            height: 16px;
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+
+        .search-wrapper:focus-within .search-icon {
+            color: var(--accent-blue);
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .search-hint {
+            flex-shrink: 0;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--bg-glass);
+            white-space: nowrap;
+        }
+
+        /* ── SEARCH DROPDOWN ── */
+        .search-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: rgba(17, 24, 39, 0.97);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border-hover);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            max-height: 260px;
+            overflow-y: auto;
+            display: none;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+
+        .search-dropdown.visible {
+            display: block;
+            animation: dropdownIn 0.2s var(--ease-out);
+        }
+
+        @keyframes dropdownIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .search-dropdown::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .search-dropdown::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: background 0.15s;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .dropdown-item-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: var(--bg-glass-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dropdown-item-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .dropdown-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dropdown-item-name {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dropdown-item-symbol {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .dropdown-item-rank {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--bg-glass);
+            flex-shrink: 0;
+        }
+
+        .dropdown-item.already-added {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .dropdown-item.already-added::after {
+            content: '追加済み';
+            font-size: 0.65rem;
+            color: var(--accent-emerald);
+            flex-shrink: 0;
+        }
+
+        .dropdown-item.slots-full {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .dropdown-item.slots-full::after {
+            content: 'スロット満';
+            font-size: 0.65rem;
+            color: var(--accent-red);
+            flex-shrink: 0;
+        }
+
+        .dropdown-loading,
+        .dropdown-empty {
+            padding: 20px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .dropdown-loading::after {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ── JPY CARD ── */
+        .jpy-section .card {
+            min-height: 52px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.06));
+            border-color: rgba(59, 130, 246, 0.15);
+        }
+
+        .jpy-section .input-display {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        /* ── MAIN GRID ── */
+        .main-grid {
+            display: flex;
+            flex: 1 1 auto;
+            gap: 6px;
             min-height: 0;
             overflow: hidden;
         }
 
-        /* 追加通貨セクション */
-        .additional-row {
-            flex: 0 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 0;
-            box-sizing: border-box;
-            background: transparent;
-            height: auto;
-        }
-
-        /* 追加通貨カラム */
-        .additional-column {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        /* 左右のカラム */
         .column {
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            overflow-y: hidden;
-            overflow-x: hidden;
-            padding: 0;
-            box-sizing: border-box;
+            gap: 4px;
+            min-height: 0;
         }
 
-        /* カラムヘッダー */
         .column-header {
             flex: 0 0 auto;
-            padding: 6px 10px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text);
+            padding: 4px 10px;
+            font-weight: 700;
+            font-size: 0.68rem;
             text-align: center;
-            border-radius: 12px;
-            background: var(--surface);
-            border: 1px solid var(--line);
-            box-shadow: var(--shadow);
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
         }
 
-        .column-header.fiat { background: linear-gradient(135deg, rgba(10, 132, 255, 0.14), rgba(10, 132, 255, 0.04)); }
-        .column-header.crypto { background: linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(10, 132, 255, 0.03)); }
+        .column-header.fiat {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.05));
+            color: var(--text-accent);
+        }
 
-        /* カード共通スタイル */
+        .column-header.crypto {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(139, 92, 246, 0.05));
+            color: #a78bfa;
+        }
+
+        .column-cards {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-height: 0;
+        }
+
+        /* ── CUSTOM SLOTS SECTION ── */
+        .slots-section {
+            flex: 0 0 auto;
+        }
+
+        .slots-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 4px 10px;
+            font-weight: 700;
+            font-size: 0.68rem;
+            text-align: center;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 182, 212, 0.05));
+            border: 1px solid var(--border);
+            color: #34d399;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        /* ── CARDS ── */
         .card {
             position: relative;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding: 8px 12px;
-            box-sizing: border-box;
-            background-color: var(--surface-strong);
-            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-            flex: 0 0 auto;
-            min-height: 56px;
-            border-radius: 12px;
-            border: 1px solid var(--line);
-            box-shadow: var(--shadow);
+            padding: 5px 10px;
+            min-height: 42px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            transition: all 0.3s var(--ease-out);
+            flex: 1 1 0;
+            overflow: hidden;
         }
 
-        .card.fiat {
-            background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
-            color: var(--text);
-            border-left: 3px solid var(--accent);
+        .card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2.5px;
+            border-radius: 0 2px 2px 0;
+            transition: all 0.3s;
         }
 
-        .card.crypto {
-            background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
-            color: var(--text);
-            border-left: 3px solid var(--accent);
+        .card.fiat::before {
+            background: linear-gradient(180deg, var(--accent-blue), var(--accent-cyan));
         }
-        
-        .card.active {
-            background-color: var(--accent-soft) !important;
-            box-shadow: 0 10px 20px rgba(10, 132, 255, 0.18);
-            z-index: 10;
+
+        .card.crypto::before {
+            background: linear-gradient(180deg, var(--accent-purple), var(--accent-blue));
+        }
+
+        .card.slot-filled::before {
+            background: linear-gradient(180deg, var(--accent-emerald), var(--accent-cyan));
         }
 
         .card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
             transform: translateY(-1px);
-            box-shadow: 0 14px 26px rgba(15, 23, 42, 0.12);
-            border-color: rgba(10, 132, 255, 0.2);
         }
 
-        /* 通貨ラベル */
+        .card.active {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-glow-blue);
+        }
+
+        .card.active::before {
+            width: 3px;
+            background: var(--accent-blue) !important;
+        }
+
+        /* ── EMPTY SLOT ── */
+        .card.empty-slot {
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-direction: row;
+            gap: 6px;
+        }
+
+        .card.empty-slot::before {
+            display: none;
+        }
+
+        .card.empty-slot:hover {
+            border-color: rgba(16, 185, 129, 0.3);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .empty-slot-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 1.5px dashed rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .empty-slot-text {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ── REMOVE BTN ── */
+        .card .remove-btn {
+            position: absolute;
+            top: 3px;
+            right: 4px;
+            width: 16px;
+            height: 16px;
+            border: none;
+            background: rgba(239, 68, 68, 0.15);
+            border-radius: 50%;
+            color: var(--accent-red);
+            font-size: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.2s;
+            z-index: 5;
+        }
+
+        .card:hover .remove-btn {
+            opacity: 1;
+        }
+
+        .card .remove-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        /* ── LABEL / FLAG / INPUT ── */
         .label-row {
             display: flex;
             align-items: center;
-            gap: 6px;
-            margin-bottom: 2px;
-            font-size: 0.78rem;
-            color: var(--muted);
+            gap: 5px;
+            margin-bottom: 1px;
+            font-size: 0.68rem;
+            color: var(--text-secondary);
             font-weight: 600;
         }
-        
-        .flag { 
-            font-size: 1.05rem;
-            width: 1.25em;
-            height: 1.25em;
+
+        .flag {
+            width: 17px;
+            height: 17px;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
             border-radius: 50%;
-            background-color: #f0f0f0;
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+            background: var(--bg-glass-strong);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            flex-shrink: 0;
         }
-        
+
         .flag img {
             width: 100%;
             height: 100%;
-            object-fit: cover; /* アイコンを枠いっぱいに */
+            object-fit: cover;
         }
-        
-        .code { font-family: "SF Mono", "Menlo", monospace; font-size: 0.8rem; color: var(--text); }
 
-        /* 入力エリア */
+        .code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .currency-name {
+            font-weight: 400;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         .input-display {
             width: 100%;
             border: none;
             background: transparent;
-            font-size: 1.1rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
             font-weight: 700;
-            color: var(--text);
+            color: var(--text-primary);
             outline: none;
             text-align: right;
-            font-family: "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
             padding: 0;
-            margin: 0;
-        }
-        
-        .input-display::placeholder { color: rgba(31, 36, 48, 0.25); }
-
-        .card.jpy-card .input-display {
-            font-size: 2.2rem;
-            font-weight: 700;
+            letter-spacing: -0.01em;
         }
 
-        /* モバイル対応 */
-        @media (max-width: 768px) {
-            .grid-container { padding: 8px 10px; gap: 6px; }
-            .title-bar { font-size: 1.2rem; padding: 8px 10px; }
-            .jpy-card { height: 64px; }
-            .bottom-row { gap: 6px; }
-            .card { padding: 8px 10px; min-height: 54px; border-radius: 12px; }
-            .label-row { font-size: 0.74rem; }
-            .input-display { font-size: 1rem; }
-            .card.jpy-card .input-display { font-size: 1.8rem; }
+        .input-display::placeholder {
+            color: var(--text-muted);
+            opacity: 0.4;
+        }
+
+        /* ── LAST UPDATED ── */
+        .last-updated {
+            flex: 0 0 auto;
+            text-align: center;
+            font-size: 0.58rem;
+            color: var(--text-muted);
+            padding: 2px 0;
+        }
+
+        .last-updated .dot {
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent-emerald);
+            margin-right: 4px;
+            vertical-align: middle;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1)
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8)
+            }
+        }
+
+        /* ── LOADING ── */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-primary);
+            gap: 12px;
+            transition: opacity 0.5s var(--ease-out);
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent-blue);
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loading-text {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        @keyframes cardSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px) scale(0.97)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        .card-animate {
+            animation: cardSlideIn 0.3s var(--ease-out) both;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 380px) {
+            .grid-container {
+                padding: 6px;
+                gap: 4px;
+            }
+
+            .title-badge {
+                display: none;
+            }
+
+            .currency-name {
+                display: none;
+            }
+
+            .card {
+                min-height: 38px;
+                padding: 4px 8px;
+            }
+
+            .input-display {
+                font-size: 0.85rem;
+            }
+
+            .jpy-section .input-display {
+                font-size: 1.4rem;
+            }
+
+            .search-hint {
+                display: none;
+            }
+
+            .slots-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-height: 800px) {
+            .card {
+                min-height: 48px;
+                padding: 7px 12px;
+            }
+
+            .input-display {
+                font-size: 1rem;
+            }
+
+            .jpy-section .input-display {
+                font-size: 2rem;
+            }
         }
     </style>
 </head>
+
 <body>
 
-<div class="grid-container" id="app"></div>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">レートを取得中…</div>
+    </div>
 
-<script>
-    // --- データ定義 ---
-    
-    // 法定通貨 (7種)
-    const fiats = [
-        { code: 'JPY', name: '日本円', flag: '🇯🇵' },
-        { code: 'USD', name: '米ドル', flag: '🇺🇸' },
-        { code: 'KRW', name: '韓国ウォン', flag: '🇰🇷' },
-        { code: 'EUR', name: 'ユーロ', flag: '🇪🇺' },
-        { code: 'TWD', name: '台湾ドル', flag: '🇹🇼' },
-        { code: 'CNY', name: '中国元', flag: '🇨🇳' },
-        { code: 'THB', name: 'タイバーツ', flag: '🇹🇭' }
-    ];
+    <div class="grid-container" id="app"></div>
 
-    // 仮想通貨 (修正版URL)
-    const cryptos = [
-        { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', icon: 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png' },
-        { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', icon: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png' },
-        { id: 'solana', symbol: 'SOL', name: 'Solana', icon: 'https://assets.coingecko.com/coins/images/4128/large/solana.png' },
-        { id: 'binancecoin', symbol: 'BNB', name: 'BNB', icon: 'https://assets.coingecko.com/coins/images/825/large/binance-coin-logo.png' }, // URL修正
-        { id: 'ripple', symbol: 'XRP', name: 'Ripple', icon: 'https://assets.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png' },
-        { id: 'worldcoin', symbol: 'WLD', name: 'Worldcoin', icon: 'https://assets.coingecko.com/coins/images/31804/large/worldcoin.png' }
-    ];
+    <script>
+        // ============================================
+        // DATA
+        // ============================================
+        const MAX_SLOTS = 4;
 
-    // 追加通貨 (修正版URL)
-    const additionalCryptos = [
-        { id: 'tria', symbol: 'TRIA', name: 'Tria', icon: 'https://assets.coingecko.com/coins/images/31928/large/tria_symbol.png' },
-        { id: 'hyperliquid', symbol: 'HYPE', name: 'Hyperliquid', icon: 'https://assets.coingecko.com/coins/images/31995/large/hyperliquid_200x200.png' },
-        { id: 'stepn', symbol: 'GMT', name: 'GMT', icon: 'https://assets.coingecko.com/coins/images/23597/large/icon.png' }, // URL修正
-        { id: 'green-satoshi-token', symbol: 'GST', name: 'GST', icon: 'https://assets.coingecko.com/coins/images/20938/large/gst.png' }
-    ];
+        const fiats = [
+            { code: 'JPY', name: '日本円', flag: '🇯🇵' },
+            { code: 'USD', name: '米ドル', flag: '🇺🇸' },
+            { code: 'KRW', name: '韓国ウォン', flag: '🇰🇷' },
+            { code: 'EUR', name: 'ユーロ', flag: '🇪🇺' },
+            { code: 'TWD', name: '台湾ドル', flag: '🇹🇼' },
+            { code: 'CNY', name: '中国元', flag: '🇨🇳' },
+            { code: 'THB', name: 'タイバーツ', flag: '🇹🇭' }
+        ];
 
-    // リスト化
-    const fiatList = fiats.map(c => ({ ...c, type: 'fiat', id: c.code }));
-    const cryptoList = cryptos.map(c => ({ ...c, type: 'crypto', code: c.symbol, id: c.id }));
-    const additionalList = additionalCryptos.map(c => ({ ...c, type: 'crypto', code: c.symbol, id: c.id }));
-    const jpyCard = fiatList[0]; 
-    const otherFiats = fiatList.slice(1); 
+        const cryptos = [
+            { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', icon: 'https://assets.coingecko.com/coins/images/1/large/bitcoin.png' },
+            { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', icon: 'https://assets.coingecko.com/coins/images/279/large/ethereum.png' },
+            { id: 'solana', symbol: 'SOL', name: 'Solana', icon: 'https://assets.coingecko.com/coins/images/4128/large/solana.png' },
+            { id: 'binancecoin', symbol: 'BNB', name: 'BNB', icon: 'https://assets.coingecko.com/coins/images/825/large/binance-coin-logo.png' },
+            { id: 'ripple', symbol: 'XRP', name: 'Ripple', icon: 'https://assets.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png' },
+            { id: 'worldcoin-wld', symbol: 'WLD', name: 'Worldcoin', icon: 'https://assets.coingecko.com/coins/images/31069/large/worldcoin.jpeg' }
+        ];
 
-    let ratesInJPY = {};
+        const fiatList = fiats.map(c => ({ ...c, type: 'fiat', id: c.code }));
+        const cryptoList = cryptos.map(c => ({ ...c, type: 'crypto', code: c.symbol }));
+        const jpyCard = fiatList[0];
+        const otherFiats = fiatList.slice(1);
 
-    // --- 初期化 & 描画 ---
+        let ratesInJPY = {};
+        // slots: array of length MAX_SLOTS, each null or { id, symbol, name, icon, code }
+        let slots = [null, null, null, null];
+        let searchTimeout = null;
 
-    async function init() {
-        renderGrid();
-        await fetchRates();
-        await fetchIcons();
-        renderGrid();
-        updateValues(1, 'JPY');
-    }
-
-    function renderGrid() {
-        const container = document.getElementById('app');
-        container.innerHTML = '';
-
-        // タイトルバー
-        const titleBar = document.createElement('div');
-        titleBar.className = 'title-bar';
-        titleBar.textContent = 'Money Grid';
-        container.appendChild(titleBar);
-
-        // 上部：JPYカード
-        const jpyCardEl = createCard(jpyCard);
-        jpyCardEl.classList.add('jpy-card');
-        container.appendChild(jpyCardEl);
-
-        // 下段：2列ラッパー
-        const bottomRow = document.createElement('div');
-        bottomRow.className = 'bottom-row';
-
-        // 左列：法定通貨
-        const leftCol = document.createElement('div');
-        leftCol.className = 'column';
-        const leftHeader = document.createElement('div');
-        leftHeader.className = 'column-header fiat';
-        leftHeader.textContent = '法定通貨';
-        leftCol.appendChild(leftHeader);
-        otherFiats.forEach(c => leftCol.appendChild(createCard(c)));
-
-        // 右列：仮想通貨
-        const rightCol = document.createElement('div');
-        rightCol.className = 'column';
-        const rightHeader = document.createElement('div');
-        rightHeader.className = 'column-header crypto';
-        rightHeader.textContent = '仮想通貨';
-        rightCol.appendChild(rightHeader);
-        cryptoList.forEach(c => rightCol.appendChild(createCard(c)));
-
-        bottomRow.appendChild(leftCol);
-        bottomRow.appendChild(rightCol);
-        container.appendChild(bottomRow);
-
-        // 下段：追加通貨（2列等分）
-        const additionalRow = document.createElement('div');
-        additionalRow.className = 'additional-row';
-        const additionalHeader = document.createElement('div');
-        additionalHeader.className = 'column-header';
-        additionalHeader.style.background = 'linear-gradient(135deg, rgba(10, 132, 255, 0.12), rgba(10, 132, 255, 0.03))';
-        additionalHeader.textContent = '追加通貨';
-        additionalRow.appendChild(additionalHeader);
-
-        const additionalContainer = document.createElement('div');
-        additionalContainer.style.display = 'flex';
-        additionalContainer.style.flexDirection = 'row';
-        additionalContainer.style.gap = '2px';
-        additionalContainer.style.flex = '1';
-        additionalContainer.style.width = '100%';
-        additionalContainer.style.padding = '2px';
-        additionalContainer.style.boxSizing = 'border-box';
-
-        const additionalLeftCol = document.createElement('div');
-        additionalLeftCol.className = 'additional-column';
-        const additionalRightCol = document.createElement('div');
-        additionalRightCol.className = 'additional-column';
-
-        additionalCryptos.slice(0, 2).forEach(c => {
-            const cryptoObj = { ...c, type: 'crypto', code: c.symbol };
-            additionalLeftCol.appendChild(createCard(cryptoObj));
-        });
-
-        additionalCryptos.slice(2, 4).forEach(c => {
-            const cryptoObj = { ...c, type: 'crypto', code: c.symbol };
-            additionalRightCol.appendChild(createCard(cryptoObj));
-        });
-
-        additionalContainer.appendChild(additionalLeftCol);
-        additionalContainer.appendChild(additionalRightCol);
-        additionalRow.appendChild(additionalContainer);
-
-        container.appendChild(additionalRow);
-    }
-
-    // カード作成ヘルパー
-    function createCard(c) {
-        const card = document.createElement('div');
-        card.className = `card ${c.type}`;
-        if (c.code === 'JPY') card.classList.add('jpy-card');
-        
-        const elementId = `input-${c.id}`;
-        
-        // アイコン表示のHTML (エラー時フォールバック付き)
-        let iconHTML;
-        if (c.icon) {
-            // onerrorイベントを追加して、画像読み込み失敗時に代替文字を表示
-            iconHTML = `<img src="${c.icon}" alt="${c.code}" onerror="this.parentElement.innerHTML='🪙'" />`;
-        } else {
-            iconHTML = c.flag || '🪙';
+        // LocalStorage
+        function loadSlots() {
+            try {
+                const saved = localStorage.getItem('moneyGridSlots');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Ensure exactly MAX_SLOTS
+                    slots = Array.from({ length: MAX_SLOTS }, (_, i) => parsed[i] || null);
+                }
+            } catch (e) { }
+        }
+        function saveSlots() {
+            try { localStorage.setItem('moneyGridSlots', JSON.stringify(slots)); } catch (e) { }
         }
 
-        card.innerHTML = `
+        // ============================================
+        // INIT
+        // ============================================
+        async function init() {
+            loadSlots();
+            renderGrid();
+            await fetchRates();
+            const filledSlots = slots.filter(Boolean);
+            if (filledSlots.length > 0) {
+                await fetchSlotRates();
+            }
+            await fetchIcons();
+            renderGrid();
+            updateValues(1, 'JPY');
+            hideLoading();
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.classList.add('hidden');
+            setTimeout(() => overlay.remove(), 500);
+        }
+
+        // ============================================
+        // RENDER
+        // ============================================
+        function renderGrid() {
+            const container = document.getElementById('app');
+            container.innerHTML = '';
+
+            // Title
+            const titleBar = document.createElement('div');
+            titleBar.className = 'title-bar';
+            titleBar.innerHTML = `
+            <div class="title-logo">M</div>
+            <span class="title-text">Money Grid</span>
+            <span class="title-badge">Live</span>
+        `;
+            container.appendChild(titleBar);
+
+            // Search
+            const searchContainer = document.createElement('div');
+            searchContainer.className = 'search-container';
+            searchContainer.id = 'searchContainer';
+            searchContainer.innerHTML = `
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" class="search-input" id="searchInput" placeholder="通貨を検索して追加 (例: DOGE, SHIB, AVAX…)" autocomplete="off" spellcheck="false">
+                <span class="search-hint" id="searchHint">⌘K</span>
+            </div>
+            <div class="search-dropdown" id="searchDropdown"></div>
+        `;
+            container.appendChild(searchContainer);
+
+            // JPY
+            const jpySection = document.createElement('div');
+            jpySection.className = 'jpy-section';
+            jpySection.appendChild(createCard(jpyCard));
+            container.appendChild(jpySection);
+
+            // Main Grid: Fiat | Crypto
+            const mainGrid = document.createElement('div');
+            mainGrid.className = 'main-grid';
+
+            const leftCol = document.createElement('div');
+            leftCol.className = 'column';
+            const leftHeader = document.createElement('div');
+            leftHeader.className = 'column-header fiat';
+            leftHeader.innerHTML = '💱 法定通貨';
+            leftCol.appendChild(leftHeader);
+            const leftCards = document.createElement('div');
+            leftCards.className = 'column-cards';
+            otherFiats.forEach(c => leftCards.appendChild(createCard(c)));
+            leftCol.appendChild(leftCards);
+
+            const rightCol = document.createElement('div');
+            rightCol.className = 'column';
+            const rightHeader = document.createElement('div');
+            rightHeader.className = 'column-header crypto';
+            rightHeader.innerHTML = '⚡ 仮想通貨';
+            rightCol.appendChild(rightHeader);
+            const rightCards = document.createElement('div');
+            rightCards.className = 'column-cards';
+            cryptoList.forEach(c => rightCards.appendChild(createCard(c)));
+            rightCol.appendChild(rightCards);
+
+            mainGrid.appendChild(leftCol);
+            mainGrid.appendChild(rightCol);
+            container.appendChild(mainGrid);
+
+            // ── CUSTOM SLOTS (always 4) ──
+            const slotsSection = document.createElement('div');
+            slotsSection.className = 'slots-section';
+            const slotsHeader = document.createElement('div');
+            slotsHeader.className = 'slots-header';
+            slotsHeader.innerHTML = '🔍 カスタム通貨スロット';
+            slotsSection.appendChild(slotsHeader);
+
+            const slotsGrid = document.createElement('div');
+            slotsGrid.className = 'slots-grid';
+            slotsGrid.id = 'slotsGrid';
+
+            for (let i = 0; i < MAX_SLOTS; i++) {
+                const slotData = slots[i];
+                if (slotData) {
+                    const card = createCard({ ...slotData, type: 'slot-filled' }, true, i);
+                    slotsGrid.appendChild(card);
+                } else {
+                    slotsGrid.appendChild(createEmptySlot(i));
+                }
+            }
+
+            slotsSection.appendChild(slotsGrid);
+            container.appendChild(slotsSection);
+
+            // Last Updated
+            const lastUpdated = document.createElement('div');
+            lastUpdated.className = 'last-updated';
+            lastUpdated.id = 'lastUpdated';
+            lastUpdated.innerHTML = `<span class="dot"></span> データ取得中…`;
+            container.appendChild(lastUpdated);
+
+            setupSearchListeners();
+        }
+
+        // ============================================
+        // EMPTY SLOT
+        // ============================================
+        function createEmptySlot(index) {
+            const card = document.createElement('div');
+            card.className = 'card empty-slot';
+            card.dataset.slotIndex = index;
+            card.innerHTML = `
+            <div class="empty-slot-icon">+</div>
+            <div class="empty-slot-text">検索で追加</div>
+        `;
+            card.addEventListener('click', () => {
+                const searchInput = document.getElementById('searchInput');
+                if (searchInput) {
+                    searchInput.focus();
+                    searchInput.select();
+                }
+            });
+            return card;
+        }
+
+        // ============================================
+        // CARD CREATION
+        // ============================================
+        function createCard(c, removable = false, slotIndex = -1) {
+            const card = document.createElement('div');
+            card.className = `card ${c.type}`;
+            card.dataset.currencyId = c.id;
+            if (slotIndex >= 0) card.dataset.slotIndex = slotIndex;
+
+            const elementId = `input-${c.id}`;
+
+            let iconHTML;
+            if (c.icon) {
+                iconHTML = `<img src="${c.icon}" alt="${c.code}" onerror="this.parentElement.innerHTML='🪙'" loading="lazy" />`;
+            } else {
+                iconHTML = c.flag || '🪙';
+            }
+
+            let removeBtn = '';
+            if (removable) {
+                removeBtn = `<button class="remove-btn" title="削除">✕</button>`;
+            }
+
+            card.innerHTML = `
+            ${removeBtn}
             <div class="label-row">
                 <span class="flag">${iconHTML}</span>
                 <span class="code">${c.code}</span>
-                <span style="font-weight:normal; font-size:0.75rem; opacity:0.7;">${c.name}</span>
+                <span class="currency-name">${c.name}</span>
             </div>
-            <input type="text" id="${elementId}" class="input-display" placeholder="0" inputmode="decimal">
+            <input type="text" id="${elementId}" class="input-display" placeholder="0" inputmode="decimal" autocomplete="off">
         `;
 
-        const input = card.querySelector('input');
-        
-        input.addEventListener('focus', (e) => {
-            card.classList.add('active');
-            const val = e.target.value.replace(/,/g, '');
-            e.target.value = val; 
-            e.target.select();
-        });
-
-        input.addEventListener('input', (e) => {
-            let val = e.target.value;
-            val = val.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
-            val = val.replace(/[．]/g, '.');
-            e.target.value = val;
-
-            const rawVal = val.replace(/,/g, '');
-            const num = parseFloat(rawVal);
-            if (!isNaN(num)) {
-                updateValues(num, c.id);
-            } else {
-                if (rawVal === '') updateValues(0, c.id);
+            if (removable) {
+                card.querySelector('.remove-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeSlot(slotIndex);
+                });
             }
-        });
 
-        input.addEventListener('blur', (e) => {
-            card.classList.remove('active');
-            const rawVal = e.target.value.replace(/,/g, '');
-            if (rawVal && !isNaN(rawVal)) {
-                e.target.value = Number(rawVal).toLocaleString();
-            }
-        });
+            const input = card.querySelector('input');
 
-        return card;
-    }
-
-    // --- レート取得 ---
-    async function fetchRates() {
-        try {
-            const res1 = await fetch('https://api.exchangerate-api.com/v4/latest/JPY');
-            const data1 = await res1.json();
-            fiats.forEach(c => {
-                ratesInJPY[c.code] = 1 / data1.rates[c.code];
+            input.addEventListener('focus', (e) => {
+                card.classList.add('active');
+                e.target.value = e.target.value.replace(/,/g, '');
+                e.target.select();
             });
-            ratesInJPY['JPY'] = 1;
 
-            const ids = [...cryptos, ...additionalCryptos].map(c => c.id).join(',');
-            const res2 = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=jpy`);
-            const data2 = await res2.json();
-            
-            [...cryptos, ...additionalCryptos].forEach(c => {
-                if (data2[c.id] && data2[c.id].jpy) {
-                    ratesInJPY[c.id] = data2[c.id].jpy;
+            input.addEventListener('input', (e) => {
+                let val = e.target.value;
+                val = val.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+                val = val.replace(/[．]/g, '.');
+                e.target.value = val;
+                const rawVal = val.replace(/,/g, '');
+                const num = parseFloat(rawVal);
+                if (!isNaN(num)) updateValues(num, c.id);
+                else if (rawVal === '') updateValues(0, c.id);
+            });
+
+            input.addEventListener('blur', (e) => {
+                card.classList.remove('active');
+                const rawVal = e.target.value.replace(/,/g, '');
+                if (rawVal && !isNaN(rawVal)) {
+                    e.target.value = Number(rawVal).toLocaleString();
                 }
             });
-            
-        } catch (e) {
-            console.error(e);
-            alert("レート取得エラー: 一部レートが更新できませんでした");
+
+            return card;
         }
-    }
 
-    // --- 公式アイコン取得 ---
-    async function fetchIcons() {
-        try {
-            const ids = [...cryptos, ...additionalCryptos].map(c => c.id).join(',');
-            const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=jpy&ids=${ids}`);
-            const data = await res.json();
-            const iconById = new Map(data.map(item => [item.id, item.image]));
+        // ============================================
+        // SEARCH
+        // ============================================
+        function setupSearchListeners() {
+            const input = document.getElementById('searchInput');
+            const dropdown = document.getElementById('searchDropdown');
 
-            cryptos.forEach(c => {
-                const icon = iconById.get(c.id);
-                if (icon) c.icon = icon;
+            input.addEventListener('input', (e) => {
+                const q = e.target.value.trim();
+                clearTimeout(searchTimeout);
+                if (q.length < 1) { closeDropdown(); return; }
+                dropdown.innerHTML = '<div class="dropdown-loading">検索中</div>';
+                dropdown.classList.add('visible');
+                searchTimeout = setTimeout(() => searchCoins(q), 400);
             });
 
-            additionalCryptos.forEach(c => {
-                const icon = iconById.get(c.id);
-                if (icon) c.icon = icon;
+            input.addEventListener('focus', () => {
+                const hint = document.getElementById('searchHint');
+                if (hint) hint.style.display = 'none';
             });
-        } catch (e) {
-            console.warn('Icon fetch failed', e);
+
+            input.addEventListener('blur', () => {
+                const hint = document.getElementById('searchHint');
+                const input = document.getElementById('searchInput');
+                if (hint && !input.value) hint.style.display = '';
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('mousedown', (e) => {
+                const container = document.getElementById('searchContainer');
+                if (container && !container.contains(e.target)) {
+                    closeDropdown();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                    e.preventDefault();
+                    input.focus();
+                    input.select();
+                }
+                if (e.key === 'Escape') {
+                    closeDropdown();
+                    input.blur();
+                }
+            });
         }
-    }
 
-    // --- 計算ロジック ---
-    function updateValues(baseAmount, baseId) {
-        const baseRate = ratesInJPY[baseId];
-        if (!baseRate) return;
+        function closeDropdown() {
+            const dropdown = document.getElementById('searchDropdown');
+            if (dropdown) dropdown.classList.remove('visible');
+        }
 
-        const amountInJPY = baseAmount * baseRate;
+        async function searchCoins(query) {
+            const dropdown = document.getElementById('searchDropdown');
+            try {
+                const res = await fetch(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                const coins = data.coins || [];
 
-        const all = [...fiatList, ...cryptoList, ...additionalList];
-        all.forEach(c => {
-            if (c.id === baseId && document.activeElement.id === `input-${c.id}`) return;
-            const input = document.getElementById(`input-${c.id}`);
-            if (!input) return;
-            const rate = ratesInJPY[c.id];
-            if (rate) {
-                const converted = amountInJPY / rate;
-                input.value = formatCurrency(converted, c);
+                if (coins.length === 0) {
+                    dropdown.innerHTML = '<div class="dropdown-empty">🔍 一致する通貨が見つかりません</div>';
+                    return;
+                }
+
+                const existingIds = new Set([
+                    ...cryptoList.map(c => c.id),
+                    ...slots.filter(Boolean).map(c => c.id)
+                ]);
+
+                const emptySlotCount = slots.filter(s => s === null).length;
+
+                dropdown.innerHTML = '';
+                coins.slice(0, 15).forEach(coin => {
+                    const item = document.createElement('div');
+                    item.className = 'dropdown-item';
+                    const isAdded = existingIds.has(coin.id);
+                    if (isAdded) item.classList.add('already-added');
+                    else if (emptySlotCount === 0) item.classList.add('slots-full');
+
+                    const rankText = coin.market_cap_rank ? `#${coin.market_cap_rank}` : '';
+                    item.innerHTML = `
+                    <div class="dropdown-item-icon">
+                        ${coin.thumb ? `<img src="${coin.thumb}" alt="${coin.symbol}" onerror="this.parentElement.innerHTML='🪙'" />` : '🪙'}
+                    </div>
+                    <div class="dropdown-item-info">
+                        <div class="dropdown-item-name">${coin.name}</div>
+                        <div class="dropdown-item-symbol">${coin.symbol.toUpperCase()}</div>
+                    </div>
+                    ${rankText ? `<span class="dropdown-item-rank">${rankText}</span>` : ''}
+                `;
+
+                    if (!isAdded && emptySlotCount > 0) {
+                        item.addEventListener('mousedown', (e) => {
+                            // Use mousedown instead of click to fire before blur
+                            e.preventDefault();
+                            addToSlot({
+                                id: coin.id,
+                                symbol: coin.symbol.toUpperCase(),
+                                name: coin.name,
+                                icon: coin.large || coin.thumb || '',
+                                code: coin.symbol.toUpperCase()
+                            });
+                            closeDropdown();
+                            document.getElementById('searchInput').value = '';
+                        });
+                    }
+
+                    dropdown.appendChild(item);
+                });
+            } catch (e) {
+                console.error('Search error:', e);
+                dropdown.innerHTML = '<div class="dropdown-empty">⚠️ 検索エラー — しばらく待ってからお試しください</div>';
             }
-        });
-    }
+        }
 
-    function formatCurrency(num, currencyObj) {
-        if (isNaN(num) || num === 0) return "";
-        let val;
-        if (currencyObj.type === 'crypto') {
-            if (num >= 1) {
-                val = parseFloat(num.toFixed(6));
-                return val.toLocaleString();
-            } else if (num > 0) {
-                const str = num.toFixed(12);
-                const trimmed = str.replace(/\.?0+$/, '');
-                return trimmed;
-            } else {
+        // ============================================
+        // SLOT MANAGEMENT
+        // ============================================
+        async function addToSlot(coin) {
+            // Find first empty slot
+            const idx = slots.findIndex(s => s === null);
+            if (idx === -1) return; // No empty slots
+
+            // Prevent duplicates
+            if (slots.find(s => s && s.id === coin.id)) return;
+            if (cryptoList.find(c => c.id === coin.id)) return;
+
+            slots[idx] = coin;
+            saveSlots();
+
+            // Fetch rate
+            try {
+                const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${coin.id}&vs_currencies=jpy`);
+                const data = await res.json();
+                if (data[coin.id] && data[coin.id].jpy) {
+                    ratesInJPY[coin.id] = data[coin.id].jpy;
+                }
+            } catch (e) {
+                console.warn('Failed to fetch rate for', coin.id);
+            }
+
+            // Replace the empty slot in DOM
+            const grid = document.getElementById('slotsGrid');
+            if (!grid) return;
+
+            const emptySlotEl = grid.querySelector(`.empty-slot[data-slot-index="${idx}"]`);
+            if (emptySlotEl) {
+                const newCard = createCard({ ...coin, type: 'slot-filled' }, true, idx);
+                newCard.classList.add('card-animate');
+                emptySlotEl.replaceWith(newCard);
+
+                // Update converted values
+                triggerUpdate();
+            }
+        }
+
+        function removeSlot(index) {
+            if (index < 0 || index >= MAX_SLOTS) return;
+            const removedId = slots[index]?.id;
+            slots[index] = null;
+            saveSlots();
+            if (removedId) delete ratesInJPY[removedId];
+
+            // Replace with empty slot in DOM
+            const grid = document.getElementById('slotsGrid');
+            if (!grid) return;
+
+            const filledCard = grid.querySelector(`.card[data-slot-index="${index}"]`);
+            if (filledCard) {
+                filledCard.style.transition = 'all 0.2s';
+                filledCard.style.opacity = '0';
+                filledCard.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    const emptySlot = createEmptySlot(index);
+                    emptySlot.classList.add('card-animate');
+                    filledCard.replaceWith(emptySlot);
+                }, 200);
+            }
+        }
+
+        function triggerUpdate() {
+            // Re-calculate based on JPY input or active input
+            const jpyInput = document.getElementById('input-JPY');
+            if (jpyInput) {
+                const rawVal = jpyInput.value.replace(/,/g, '');
+                const num = parseFloat(rawVal);
+                if (!isNaN(num) && num > 0) {
+                    updateValues(num, 'JPY');
+                }
+            }
+        }
+
+        // ============================================
+        // RATE FETCHING
+        // ============================================
+        async function fetchRates() {
+            try {
+                const res1 = await fetch('https://api.exchangerate-api.com/v4/latest/JPY');
+                const data1 = await res1.json();
+                fiats.forEach(c => { ratesInJPY[c.code] = 1 / data1.rates[c.code]; });
+                ratesInJPY['JPY'] = 1;
+
+                const ids = cryptos.map(c => c.id).join(',');
+                const res2 = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=jpy`);
+                const data2 = await res2.json();
+                cryptos.forEach(c => {
+                    if (data2[c.id] && data2[c.id].jpy) ratesInJPY[c.id] = data2[c.id].jpy;
+                });
+
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+                const el = document.getElementById('lastUpdated');
+                if (el) el.innerHTML = `<span class="dot"></span> 最終更新: ${timeStr}`;
+            } catch (e) {
+                console.error(e);
+                const el = document.getElementById('lastUpdated');
+                if (el) el.innerHTML = '⚠️ レート取得エラー';
+            }
+        }
+
+        async function fetchSlotRates() {
+            const filled = slots.filter(Boolean);
+            if (filled.length === 0) return;
+            try {
+                const ids = filled.map(c => c.id).join(',');
+                const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=jpy`);
+                const data = await res.json();
+                filled.forEach(c => {
+                    if (data[c.id] && data[c.id].jpy) ratesInJPY[c.id] = data[c.id].jpy;
+                });
+            } catch (e) { console.warn('Failed to fetch slot rates:', e); }
+        }
+
+        async function fetchIcons() {
+            try {
+                const ids = cryptos.map(c => c.id).join(',');
+                const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=jpy&ids=${ids}`);
+                const data = await res.json();
+                const iconById = new Map(data.map(item => [item.id, item.image]));
+                cryptos.forEach(c => { const icon = iconById.get(c.id); if (icon) c.icon = icon; });
+            } catch (e) { console.warn('Icon fetch failed', e); }
+        }
+
+        // ============================================
+        // CONVERSION
+        // ============================================
+        function updateValues(baseAmount, baseId) {
+            const baseRate = ratesInJPY[baseId];
+            if (!baseRate) return;
+            const amountInJPY = baseAmount * baseRate;
+
+            const all = [
+                ...fiatList,
+                ...cryptoList,
+                ...slots.filter(Boolean).map(c => ({ ...c, type: 'slot-filled' }))
+            ];
+
+            all.forEach(c => {
+                if (c.id === baseId && document.activeElement.id === `input-${c.id}`) return;
+                const input = document.getElementById(`input-${c.id}`);
+                if (!input) return;
+                const rate = ratesInJPY[c.id];
+                if (rate) {
+                    input.value = formatCurrency(amountInJPY / rate, c);
+                }
+            });
+        }
+
+        function formatCurrency(num, currencyObj) {
+            if (isNaN(num) || num === 0) return "";
+            const isCrypto = currencyObj.type === 'crypto' || currencyObj.type === 'slot-filled';
+            if (isCrypto) {
+                if (num >= 1) return parseFloat(num.toFixed(6)).toLocaleString();
+                if (num > 0) return num.toFixed(12).replace(/\.?0+$/, '');
                 return "";
-            }
-        } else {
-            if (currencyObj.code === 'JPY' || currencyObj.code === 'KRW' || currencyObj.code === 'TWD') {
-                val = num >= 1 ? parseFloat(num.toFixed(0)) : parseFloat(num.toFixed(2));
             } else {
-                val = parseFloat(num.toFixed(2));
+                let val;
+                if (['JPY', 'KRW', 'TWD'].includes(currencyObj.code)) {
+                    val = parseFloat(num.toFixed(2));
+                } else {
+                    val = parseFloat(num.toFixed(2));
+                }
+                return val.toLocaleString();
             }
-            return val.toLocaleString();
         }
-    }
 
-    init();
-</script>
+        // ============================================
+        // START
+        // ============================================
+        init();
+    </script>
 
 </body>
+
 </html>
-```
-</attachment>
-
-</attachments>
-<context>
-The current date is 2026年2月8日.
-</context>
-<editorContext>
-The user's current file is /Users/kyohei/Desktop/index.html. The current selection is from line 1 to line 528.
-</editorContext>
-<reminderInstructions>
-
-</reminderInstructions>
-<userRequest>
-これをGithubにプッシュして
-</userRequest>
-
-追加：Money-Gridにしてください
